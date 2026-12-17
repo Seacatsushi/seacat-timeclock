@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SEACAT SUSHI BAR — Timeclock &amp; NIS Payroll Kiosk</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              950: '#060E1A',
+              900: '#0B192C',
+              800: '#102A43',
+              700: '#1E3A5F',
+            },
+            seacat: {
+              red: '#D92626',
+              crimson: '#B91C1C',
+              yellow: '#FACC15',
+              gold: '#EAB308',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    html, body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #060E1A;
+      color: #FFFFFF;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .keypad-btn {
+      transition: transform 0.08s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+      user-select: none;
+    }
+    .keypad-btn:active { transform: scale(0.95); }
+    .ink-bg {
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(217, 38, 38, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 88% 82%, rgba(250, 204, 21, 0.09) 0%, transparent 42%),
+        linear-gradient(180deg, #060E1A 0%, #0B192C 55%, #081220 100%);
+    }
+    @keyframes scanLine {
+      0% { top: 8%; opacity: 0.2; }
+      50% { top: 88%; opacity: 0.9; }
+      100% { top: 8%; opacity: 0.2; }
+    }
+    .scan-line {
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #FACC15, #D92626, #FACC15, transparent);
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.85);
+      border-radius: 9999px;
+      animation: scanLine 2.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0B192C; }
+    ::-webkit-scrollbar-thumb { background: #1E3A5F; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #FACC15; }
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body class="ink-bg antialiased selection:bg-seacat-yellow selection:text-navy-950">
+
+  <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <header class="sticky top-0 z-40 bg-navy-950/95 backdrop-blur-md border-b-2 border-seacat-red shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <div class="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-seacat-red border-2 border-seacat-yellow shadow-lg flex items-center justify-center shrink-0 overflow-hidden" title="Seacat Sumi-e Octopus Seal">
+          <svg viewBox="0 0 100 100" class="w-12 h-12 sm:w-14 sm:h-14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Seacat Octopus Seal">
+            <circle cx="50" cy="50" r="46" stroke="#060E1A" stroke-width="2.5" stroke-dasharray="10 3 24 3" opacity="0.55" />
+            <path d="M50 14C34 14 26 27 28 40C29 46 33 50 38 52C44 54 56 54 62 52C67 50 71 46 72 40C74 27 66 14 50 14Z" fill="#060E1A" />
+            <path d="M40 24C44 19 52 18 57 22" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" opacity="0.85" />
+            <ellipse cx="40" cy="39" rx="3.2" ry="4.2" fill="#FACC15" />
+            <ellipse cx="60" cy="39" rx="3.2" ry="4.2" fill="#FACC15" />
+            <circle cx="40" cy="40" r="1.4" fill="#060E1A" />
+            <circle cx="60" cy="40" r="1.4" fill="#060E1A" />
+            <path d="M35 51C25 56 17 65 20 75C22 81 28 81 30 76C32 71 27 68 25 71" stroke="#060E1A" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M43 52C38 62 34 74 37 83C39 88 45 87 46 81" stroke="#060E1A" stroke-width="5" stroke-linecap="round" />
+            <path d="M57 52C62 62 66 74 63 83C61 88 55 87 54 81" stroke="#060E1A" stroke-width="5" stroke-linecap="round" />
+            <path d="M65 51C75 56 83 65 80 75C78 81 72 81 70 76C68 71 73 68 75 71" stroke="#060E1A" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="21" cy="31" r="2.2" fill="#FFFFFF" opacity="0.7" />
+            <circle cx="79" cy="28" r="1.8" fill="#FACC15" opacity="0.9" />
+            <circle cx="50" cy="87" r="2" fill="#060E1A" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-xl sm:text-2xl lg:text-3xl font-black tracking-wider text-white leading-none">
+              SEACAT SUSHI BAR
+            </h1>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-seacat-yellow text-navy-950 shadow">
+              Grenada • XCD
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm font-medium text-slate-300 mt-1 flex items-center gap-2">
+            <span>Timeclock &amp; NIS Payroll Kiosk</span>
+            <span id="storage-mode-pill" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-navy-800 text-slate-300 border border-navy-600">
+              Storage: Init
+            </span>
+            <span id="header-holiday-pill" class="hidden px-2 py-0.5 rounded-md text-[10px] font-bold bg-seacat-red text-white animate-pulse">
+              HOLIDAY 2X
+            </span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 sm:gap-5 ml-auto">
+        <div class="text-right leading-tight">
+          <div id="live-clock" class="text-xl sm:text-2xl lg:text-3xl font-black tabular-nums text-seacat-yellow tracking-wide">
+            --:--:--
+          </div>
+          <div id="live-date" class="text-[11px] sm:text-xs font-semibold text-slate-300 uppercase tracking-wider">
+            Loading date...
+          </div>
+        </div>
+        <button id="btn-open-admin" type="button"
+          class="px-3.5 sm:px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 border border-seacat-yellow/50 text-seacat-yellow font-bold text-xs sm:text-sm flex items-center gap-2 shadow-md transition active:scale-95">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          <span class="hidden sm:inline">Manager Admin</span>
+          <span class="sm:hidden">Admin</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="kiosk-view" class="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-6">
+    <div id="today-holiday-banner" class="hidden mb-5 rounded-2xl bg-gradient-to-r from-seacat-red via-red-700 to-navy-900 border-2 border-seacat-yellow p-4 shadow-xl flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-seacat-yellow text-navy-950 flex items-center justify-center font-black text-lg shrink-0">2×</div>
+        <div>
+          <p class="text-xs font-extrabold uppercase tracking-widest text-seacat-yellow">Grenada Public Holiday Detected</p>
+          <h2 id="today-holiday-name" class="text-base sm:text-lg font-black text-white">Holiday Name</h2>
+        </div>
+      </div>
+      <span class="px-3 py-1.5 rounded-xl bg-black/40 border border-white/20 text-xs font-bold text-white whitespace-nowrap">
+        All hours paid at 2.0× rate
+      </span>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
+      <section class="lg:col-span-5 flex flex-col gap-5">
+        <div class="rounded-3xl bg-navy-900/95 border border-navy-700 shadow-2xl overflow-hidden">
+          <div class="px-5 py-3.5 bg-navy-950/70 border-b border-navy-700 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span id="cam-status-dot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+              <h2 class="text-sm font-extrabold uppercase tracking-wider text-white">Face Recognition Camera</h2>
+            </div>
+            <label class="flex items-center gap-2 text-xs font-semibold text-slate-300 cursor-pointer select-none">
+              <input id="toggle-auto-face" type="checkbox" checked class="w-4 h-4 accent-seacat-yellow rounded" />
+              <span>Auto-Scan</span>
+            </label>
+          </div>
+          <div class="p-4">
+            <div class="relative w-full aspect-[4/3] rounded-2xl overflow-hidden bg-black border-2 border-navy-700 shadow-inner">
+              <video id="kiosk-video" autoplay playsinline muted class="w-full h-full object-cover transform -scale-x-100"></video>
+              <canvas id="kiosk-snapshot-canvas" class="hidden"></canvas>
+              <div id="scan-overlay" class="scan-line hidden"></div>
+              <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
+                <div class="w-44 h-52 sm:w-48 sm:h-56 rounded-[50%] border-2 border-dashed border-seacat-yellow/60 shadow-[0_0_0_9999px_rgba(6,14,26,0.28)]"></div>
+              </div>
+              <div id="cam-fallback" class="hidden absolute inset-0 bg-navy-950/95 flex flex-col items-center justify-center p-6 text-center gap-3">
+                <svg class="w-12 h-12 text-seacat-yellow" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                <p id="cam-fallback-msg" class="text-sm font-semibold text-slate-200">
+                  Camera unavailable or permission denied. You can still clock in/out using your 4-digit PIN.
+                </p>
+                <button id="btn-retry-cam" type="button"
+                  class="px-4 py-2 rounded-xl bg-seacat-yellow text-navy-950 font-bold text-xs hover:bg-yellow-300 active:scale-95 transition">
+                  Retry Camera
+                </button>
+              </div>
+              <div id="face-match-badge" class="hidden absolute bottom-3 left-3 right-3 rounded-xl bg-navy-950/90 border border-seacat-yellow px-3.5 py-2 flex items-center justify-between gap-2 shadow-lg">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <img id="face-match-thumb" src="" alt="" class="w-9 h-9 rounded-full object-cover border border-seacat-yellow shrink-0" />
+                  <div class="min-w-0">
+                    <p id="face-match-name" class="text-sm font-extrabold text-white truncate">Employee Name</p>
+                    <p id="face-match-meta" class="text-[11px] font-semibold text-seacat-yellow">PIN •••• • Match 92%</p>
+                  </div>
+                </div>
+                <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[10px] font-extrabold uppercase">Ready</span>
+              </div>
+            </div>
+            <div class="mt-3 flex items-center justify-between gap-2">
+              <p id="face-scan-status" class="text-xs font-medium text-slate-300">Position face inside oval or enter 4-digit PIN.</p>
+              <button id="btn-manual-scan" type="button"
+                class="px-3 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 border border-navy-600 text-white text-xs font-bold whitespace-nowrap active:scale-95 transition">
+                Scan Face Now
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-3xl bg-navy-900/95 border border-navy-700 shadow-2xl overflow-hidden">
+          <div class="px-5 py-3.5 bg-navy-950/70 border-b border-navy-700 flex items-center justify-between">
+            <h2 class="text-sm font-extrabold uppercase tracking-wider text-white">Today's Recent Punches</h2>
+            <span id="today-punch-count" class="px-2.5 py-0.5 rounded-full bg-navy-800 border border-navy-600 text-xs font-bold text-seacat-yellow">0 punches</span>
+          </div>
+          <div id="recent-punches-list" class="p-4 max-h-64 overflow-y-auto space-y-2.5">
+            <p class="text-sm text-slate-400 text-center py-6">No punches recorded today yet.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="lg:col-span-7">
+        <div class="rounded-3xl bg-white text-navy-950 border-4 border-navy-800 shadow-2xl overflow-hidden">
+          <div class="bg-navy-950 text-white px-5 sm:px-7 py-5 border-b-4 border-seacat-red">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="text-xs font-extrabold uppercase tracking-widest text-seacat-yellow">Employee 4-Digit ID / PIN</span>
+              <span id="identified-employee-pill" class="px-3 py-1 rounded-full bg-navy-800 text-slate-300 text-xs font-bold">Enter PIN or Scan Face</span>
+            </div>
+            <div class="flex items-center justify-center gap-3 sm:gap-4 my-2">
+              <div id="pin-box-0" class="w-14 h-16 sm:w-16 sm:h-18 rounded-2xl bg-navy-900 border-2 border-navy-700 flex items-center justify-center text-3xl font-black text-seacat-yellow shadow-inner"></div>
+              <div id="pin-box-1" class="w-14 h-16 sm:w-16 sm:h-18 rounded-2xl bg-navy-900 border-2 border-navy-700 flex items-center justify-center text-3xl font-black text-seacat-yellow shadow-inner"></div>
+              <div id="pin-box-2" class="w-14 h-16 sm:w-16 sm:h-18 rounded-2xl bg-navy-900 border-2 border-navy-700 flex items-center justify-center text-3xl font-black text-seacat-yellow shadow-inner"></div>
+              <div id="pin-box-3" class="w-14 h-16 sm:w-16 sm:h-18 rounded-2xl bg-navy-900 border-2 border-navy-700 flex items-center justify-center text-3xl font-black text-seacat-yellow shadow-inner"></div>
+            </div>
+            <div id="kiosk-feedback" class="hidden mt-3 rounded-xl px-4 py-2.5 text-sm font-bold text-center border"></div>
+          </div>
+
+          <div class="p-4 sm:p-6 bg-slate-100">
+            <div class="grid grid-cols-3 gap-3 sm:gap-4">
+              <button type="button" data-key="1" class="keypad-btn h-16 sm:h-20 rounded-2xl bg-white hover:bg-slate-50 border-2 border-slate-200 shadow-sm text-2xl sm:text-3xl font-black text-navy-950">1</button>
+              <button type="button" data-key="2" class="keypad-btn h-16 sm:h-20 rounded-2xl bg-white hover:bg-slate-50 border-2 border-slate-200 shadow-sm text-2xl sm:text-3xl font-black text-navy-950">2</button>
+              <button type="button" data-key="3" class="keypad-btn h-16 sm:h-20 rounded-2xl bg-white hover:bg-slate-50 border-2 border-slate-200 shadow-sm text-2xl sm:text-3xl font-black text-navy-950">3</button>
+              <button type="button" data-key="4" class="keypad-btn h-16 sm:h-20 rounded-2xl bg-white hover:bg-slate-50 border-2 border-slate-200 shadow-sm text-2xl sm:text-3xl font-black text-navy-950">4</button>
+              <button type="button" data-key="5" class="keypad-btn h-16 sm:h-20 rounded-2xl bg-white hover:bg-slate-50 border-2 border-slate-200 shadow-sm text-2xl sm:text-3xl font-black text-navy-950">5</button>
+              <button type="button" data-key="6" class="keypad-btn h-16 sm:h-20 rounded-2xl bg-white hover:bg-slate-50 border-2 border-slate-200 shadow-sm text-2xl sm:text-3xl font-black text-navy-950">6</button>
+              <button type="button" data-key="7" class="keypad-btn h-16 sm:h-20 rounded-2xl bg-white hover:bg-slate-50 border-2 border-slate-200 shadow-sm text-2xl sm:text-3xl font-black text-navy-950">7</button>
+              <button type="button" data-key="8" class="keypad-btn h-16 sm:h-20 rounded-2xl bg-white hover:bg-slate-50 border-2 border-slate-200 shadow-sm text-2xl sm:text-3xl font-black text-navy-950">8</button>
+              <button type="button" data-key="9" class="keypad-btn h-16 sm:h-20 rounded-2xl bg-white hover:bg-slate-50 border-2 border-slate-200 shadow-sm text-2xl sm:text-3xl font-black text-navy-950">9</button>
+              <button type="button" id="btn-key-clear" class="keypad-btn h-16 sm:h-20 rounded-2xl bg-seacat-yellow hover:bg-yellow-300 border-2 border-amber-400 shadow-sm text-xl sm:text-2xl font-black text-navy-950">C</button>
+              <button type="button" data-key="0" class="keypad-btn h-16 sm:h-20 rounded-2xl bg-white hover:bg-slate-50 border-2 border-slate-200 shadow-sm text-2xl sm:text-3xl font-black text-navy-950">0</button>
+              <button type="button" id="btn-key-back" aria-label="Delete digit" class="keypad-btn h-16 sm:h-20 rounded-2xl bg-slate-200 hover:bg-slate-300 border-2 border-slate-300 shadow-sm text-xl sm:text-2xl font-black text-navy-950 flex items-center justify-center">⌫</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mt-5">
+              <button type="button" id="btn-clock-in"
+                class="keypad-btn h-16 sm:h-20 rounded-2xl bg-navy-900 hover:bg-navy-800 border-2 border-navy-950 text-white shadow-lg flex items-center justify-center gap-3 text-xl sm:text-2xl font-black tracking-wide">
+                <span class="w-3.5 h-3.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+                CLOCK IN
+              </button>
+              <button type="button" id="btn-clock-out"
+                class="keypad-btn h-16 sm:h-20 rounded-2xl bg-seacat-red hover:bg-seacat-crimson border-2 border-red-900 text-white shadow-lg flex items-center justify-center gap-3 text-xl sm:text-2xl font-black tracking-wide">
+                <span class="w-3.5 h-3.5 rounded-full bg-seacat-yellow shadow-[0_0_8px_#facc15]"></span>
+                CLOCK OUT
+              </button>
+            </div>
+            <p class="text-[11px] font-semibold text-slate-500 text-center mt-4">
+              Overtime Rules: Regular days 1× (first 8h) / 1.5× (after 8h) • Grenada Holidays 2× • NIS Deduction: 6% of Gross Pay
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="modal-admin-pin" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-navy-900 border-2 border-seacat-yellow shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-navy-950 border-b border-navy-700 flex items-center justify-between">
+        <h3 class="text-lg font-black text-white">Manager Admin PIN</h3>
+        <button type="button" id="btn-close-pin-modal" class="w-9 h-9 rounded-full bg-navy-800 hover:bg-seacat-red text-white font-bold transition">✕</button>
+      </div>
+      <div class="p-6">
+        <p class="text-xs font-semibold text-slate-300 text-center mb-3">
+          Enter 4-digit Manager PIN (default: <span class="text-seacat-yellow font-bold">1234</span>)
+        </p>
+        <div id="admin-pin-display" class="h-14 rounded-2xl bg-navy-950 border-2 border-navy-700 flex items-center justify-center gap-4 text-3xl font-black text-seacat-yellow tracking-widest mb-4">• • • •</div>
+        <p id="admin-pin-error" class="hidden text-xs font-bold text-red-400 text-center mb-3"></p>
+        <div class="grid grid-cols-3 gap-2.5">
+          <button type="button" data-admin-key="1" class="keypad-btn h-14 rounded-xl bg-navy-800 hover:bg-navy-700 text-xl font-black text-white">1</button>
+          <button type="button" data-admin-key="2" class="keypad-btn h-14 rounded-xl bg-navy-800 hover:bg-navy-700 text-xl font-black text-white">2</button>
+          <button type="button" data-admin-key="3" class="keypad-btn h-14 rounded-xl bg-navy-800 hover:bg-navy-700 text-xl font-black text-white">3</button>
+          <button type="button" data-admin-key="4" class="keypad-btn h-14 rounded-xl bg-navy-800 hover:bg-navy-700 text-xl font-black text-white">4</button>
+          <button type="button" data-admin-key="5" class="keypad-btn h-14 rounded-xl bg-navy-800 hover:bg-navy-700 text-xl font-black text-white">5</button>
+          <button type="button" data-admin-key="6" class="keypad-btn h-14 rounded-xl bg-navy-800 hover:bg-navy-700 text-xl font-black text-white">6</button>
+          <button type="button" data-admin-key="7" class="keypad-btn h-14 rounded-xl bg-navy-800 hover:bg-navy-700 text-xl font-black text-white">7</button>
+          <button type="button" data-admin-key="8" class="keypad-btn h-14 rounded-xl bg-navy-800 hover:bg-navy-700 text-xl font-black text-white">8</button>
+          <button type="button" data-admin-key="9" class="keypad-btn h-14 rounded-xl bg-navy-800 hover:bg-navy-700 text-xl font-black text-white">9</button>
+          <button type="button" id="btn-admin-key-clear" class="keypad-btn h-14 rounded-xl bg-seacat-yellow text-navy-950 font-black">C</button>
+          <button type="button" data-admin-key="0" class="keypad-btn h-14 rounded-xl bg-navy-800 hover:bg-navy-700 text-xl font-black text-white">0</button>
+          <button type="button" id="btn-admin-key-enter" class="keypad-btn h-14 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm">OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-confirm" class="hidden fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-navy-900 border-2 border-seacat-red shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-navy-950 border-b border-navy-700">
+        <h3 id="confirm-title" class="text-lg font-black text-seacat-yellow">Confirm Action</h3>
+      </div>
+      <div class="p-6">
+        <p id="confirm-message" class="text-sm font-medium text-slate-200 leading-relaxed whitespace-pre-line"></p>
+        <div class="flex items-center justify-end gap-3 mt-6">
+          <button type="button" id="btn-confirm-cancel" class="px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white font-bold text-sm">Cancel</button>
+          <button type="button" id="btn-confirm-ok" class="px-5 py-2.5 rounded-xl bg-seacat-red hover:bg-seacat-crimson text-white font-black text-sm">Proceed</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-admin-panel" class="hidden fixed inset-0 z-50 bg-navy-950/95 backdrop-blur-md overflow-y-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-6">
+      <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b-2 border-seacat-yellow/50 mb-5">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-widest text-seacat-yellow">Seacat Sushi Bar • Grenada</span>
+          <h2 class="text-2xl sm:text-3xl font-black text-white">Manager Admin &amp; NIS Payroll</h2>
+        </div>
+        <button type="button" id="btn-close-admin-panel"
+          class="px-5 py-2.5 rounded-xl bg-seacat-red hover:bg-seacat-crimson text-white font-black text-sm shadow-lg active:scale-95 transition">
+          ← Back to Kiosk
+        </button>
+      </div>
+
+      <div class="flex flex-wrap gap-2 mb-6">
+        <button type="button" data-admin-tab="payroll" class="admin-tab-btn px-4 py-2.5 rounded-xl text-sm font-extrabold bg-seacat-yellow text-navy-950">Payroll &amp; Reports</button>
+        <button type="button" data-admin-tab="employees" class="admin-tab-btn px-4 py-2.5 rounded-xl text-sm font-extrabold bg-navy-800 text-white hover:bg-navy-700">Employees</button>
+        <button type="button" data-admin-tab="holidays" class="admin-tab-btn px-4 py-2.5 rounded-xl text-sm font-extrabold bg-navy-800 text-white hover:bg-navy-700">Grenada Holidays</button>
+        <button type="button" data-admin-tab="punches" class="admin-tab-btn px-4 py-2.5 rounded-xl text-sm font-extrabold bg-navy-800 text-white hover:bg-navy-700">Punches Log</button>
+        <button type="button" data-admin-tab="settings" class="admin-tab-btn px-4 py-2.5 rounded-xl text-sm font-extrabold bg-navy-800 text-white hover:bg-navy-700">Backup &amp; Settings</button>
+      </div>
+
+      <section id="tab-payroll" class="admin-tab-content space-y-5">
+        <div class="rounded-2xl bg-navy-900 border border-navy-700 p-4 sm:p-5 flex flex-wrap items-end justify-between gap-4">
+          <div class="flex flex-wrap items-end gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">From Date</label>
+              <input type="date" id="payroll-from" class="rounded-xl bg-navy-950 border border-navy-600 px-3 py-2 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">To Date</label>
+              <input type="date" id="payroll-to" class="rounded-xl bg-navy-950 border border-navy-600 px-3 py-2 text-sm text-white" />
+            </div>
+            <button type="button" id="btn-refresh-payroll" class="px-4 py-2 rounded-xl bg-navy-700 hover:bg-navy-600 text-white font-bold text-sm">Calculate</button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="btn-export-csv" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs sm:text-sm shadow">Export CSV (Excel Formulas)</button>
+            <button type="button" id="btn-email-report" class="px-4 py-2.5 rounded-xl bg-seacat-yellow hover:bg-yellow-300 text-navy-950 font-extrabold text-xs sm:text-sm shadow">Email Payroll Report</button>
+          </div>
+        </div>
+        <div id="payroll-summary-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
+        <div class="rounded-2xl bg-navy-900 border border-navy-700 overflow-hidden shadow-xl">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-navy-950 text-seacat-yellow text-xs uppercase tracking-wider border-b border-navy-700">
+                  <th class="px-4 py-3">Employee</th>
+                  <th class="px-4 py-3 text-right">Rate (XCD)</th>
+                  <th class="px-4 py-3 text-right">Reg Hrs (1×)</th>
+                  <th class="px-4 py-3 text-right">OT Hrs (1.5×)</th>
+                  <th class="px-4 py-3 text-right">Holiday (2×)</th>
+                  <th class="px-4 py-3 text-right">Gross (XCD)</th>
+                  <th class="px-4 py-3 text-right">NIS (6%)</th>
+                  <th class="px-4 py-3 text-right">Net Pay (XCD)</th>
+                </tr>
+              </thead>
+              <tbody id="payroll-tbody" class="divide-y divide-navy-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-employees" class="admin-tab-content hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 rounded-2xl bg-navy-900 border border-navy-700 p-5">
+          <h3 id="emp-form-title" class="text-lg font-black text-seacat-yellow mb-4">Add Employee</h3>
+          <form id="employee-form" class="space-y-3.5">
+            <input type="hidden" id="emp-editing-id" />
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">4-Digit ID / PIN *</label>
+              <input type="text" id="emp-pin" maxlength="4" pattern="\d{4}" placeholder="e.g. 1001" required
+                class="w-full rounded-xl bg-navy-950 border border-navy-600 px-3.5 py-2.5 text-sm font-bold text-white tracking-widest" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">Full Name *</label>
+              <input type="text" id="emp-name" placeholder="e.g. Marcus Phillip" required
+                class="w-full rounded-xl bg-navy-950 border border-navy-600 px-3.5 py-2.5 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">Hourly Rate (XCD) *</label>
+              <input type="number" step="0.01" min="0" id="emp-rate" placeholder="e.g. 18.00" required
+                class="w-full rounded-xl bg-navy-950 border border-navy-600 px-3.5 py-2.5 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">Photo / Face Reference</label>
+              <div class="flex items-center gap-3">
+                <img id="emp-photo-preview" src="https://placehold.co/96x96/0B192C/FACC15?text=FACE" alt="Preview"
+                  class="w-16 h-16 rounded-2xl object-cover border-2 border-navy-600 bg-navy-950" />
+                <div class="flex flex-col gap-2 flex-1">
+                  <button type="button" id="btn-capture-emp-face" class="px-3 py-2 rounded-xl bg-navy-700 hover:bg-navy-600 text-white text-xs font-bold">Capture from Kiosk Camera</button>
+                  <label class="px-3 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 text-xs font-bold text-center cursor-pointer border border-navy-600">
+                    Upload Image File
+                    <input type="file" id="emp-photo-upload" accept="image/*" class="hidden" />
+                  </label>
+                </div>
+              </div>
+              <input type="hidden" id="emp-photo-data" />
+            </div>
+            <div class="flex gap-2 pt-2">
+              <button type="submit" class="flex-1 px-4 py-2.5 rounded-xl bg-seacat-yellow hover:bg-yellow-300 text-navy-950 font-black text-sm">Save Employee</button>
+              <button type="button" id="btn-emp-reset" class="px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white font-bold text-sm">Reset</button>
+            </div>
+          </form>
+        </div>
+        <div class="lg:col-span-7 rounded-2xl bg-navy-900 border border-navy-700 overflow-hidden">
+          <div class="px-5 py-3.5 bg-navy-950 border-b border-navy-700 flex items-center justify-between">
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-white">Staff Directory</h3>
+            <span id="emp-count-badge" class="text-xs font-bold text-seacat-yellow">0 employees</span>
+          </div>
+          <div id="employees-list" class="p-4 space-y-2.5 max-h-[520px] overflow-y-auto"></div>
+        </div>
+      </section>
+
+      <section id="tab-holidays" class="admin-tab-content hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 rounded-2xl bg-navy-900 border border-navy-700 p-5">
+          <h3 id="holiday-form-title" class="text-lg font-black text-seacat-yellow mb-4">Add / Edit Grenada Holiday</h3>
+          <form id="holiday-form" class="space-y-3.5">
+            <input type="hidden" id="holiday-editing-id" />
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">Holiday Name *</label>
+              <input type="text" id="holiday-name" placeholder="e.g. Independence Day" required
+                class="w-full rounded-xl bg-navy-950 border border-navy-600 px-3.5 py-2.5 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">Date (YYYY-MM-DD) *</label>
+              <input type="date" id="holiday-date" required
+                class="w-full rounded-xl bg-navy-950 border border-navy-600 px-3.5 py-2.5 text-sm text-white" />
+            </div>
+            <div class="flex gap-2 pt-2">
+              <button type="submit" class="flex-1 px-4 py-2.5 rounded-xl bg-seacat-red hover:bg-seacat-crimson text-white font-black text-sm">Save Holiday (2×)</button>
+              <button type="button" id="btn-holiday-reset" class="px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white font-bold text-sm">Reset</button>
+            </div>
+          </form>
+        </div>
+        <div class="lg:col-span-7 rounded-2xl bg-navy-900 border border-navy-700 overflow-hidden">
+          <div class="px-5 py-3.5 bg-navy-950 border-b border-navy-700 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-white">Configured Holidays</h3>
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-bold text-slate-300">Year:</label>
+              <select id="holiday-year-filter" class="rounded-lg bg-navy-800 border border-navy-600 px-2.5 py-1 text-xs font-bold text-seacat-yellow"></select>
+            </div>
+          </div>
+          <div id="holidays-list" class="p-4 space-y-2 max-h-[500px] overflow-y-auto"></div>
+        </div>
+      </section>
+
+      <section id="tab-punches" class="admin-tab-content hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <p class="text-xs sm:text-sm font-semibold text-slate-300">All recorded Clock In &amp; Clock Out events stored locally.</p>
+          <button type="button" id="btn-clear-punches" class="px-4 py-2 rounded-xl bg-seacat-red hover:bg-seacat-crimson text-white font-extrabold text-xs">Clear All Punch History</button>
+        </div>
+        <div class="rounded-2xl bg-navy-900 border border-navy-700 overflow-hidden shadow-xl">
+          <div class="overflow-x-auto max-h-[520px] overflow-y-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead class="sticky top-0 bg-navy-950 text-seacat-yellow text-xs uppercase tracking-wider border-b border-navy-700">
+                <tr>
+                  <th class="px-4 py-3">Date &amp; Time</th>
+                  <th class="px-4 py-3">Employee</th>
+                  <th class="px-4 py-3">Type</th>
+                  <th class="px-4 py-3">Method</th>
+                  <th class="px-4 py-3">Holiday</th>
+                  <th class="px-4 py-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="punches-tbody" class="divide-y divide-navy-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-settings" class="admin-tab-content hidden grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="rounded-2xl bg-navy-900 border border-navy-700 p-5">
+          <h3 class="text-lg font-black text-seacat-yellow mb-2">Change Manager Admin PIN</h3>
+          <p class="text-xs text-slate-300 mb-4">Saved immediately and included in .json backups.</p>
+          <form id="form-change-pin" class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">New 4-Digit PIN</label>
+              <input type="password" id="new-admin-pin" maxlength="4" pattern="\d{4}" required placeholder="••••"
+                class="w-full rounded-xl bg-navy-950 border border-navy-600 px-3.5 py-2.5 text-lg font-black tracking-widest text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">Confirm New PIN</label>
+              <input type="password" id="confirm-admin-pin" maxlength="4" pattern="\d{4}" required placeholder="••••"
+                class="w-full rounded-xl bg-navy-950 border border-navy-600 px-3.5 py-2.5 text-lg font-black tracking-widest text-white" />
+            </div>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-seacat-yellow hover:bg-yellow-300 text-navy-950 font-black text-sm">Update Admin PIN</button>
+          </form>
+        </div>
+
+        <div class="rounded-2xl bg-navy-900 border border-navy-700 p-5">
+          <h3 class="text-lg font-black text-seacat-yellow mb-2">Report Email Recipient</h3>
+          <p class="text-xs text-slate-300 mb-4">Default email used when clicking "Email Payroll Report".</p>
+          <form id="form-email-setting" class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">Manager / Payroll Email</label>
+              <input type="email" id="setting-report-email" placeholder="payroll@seacatsushibar.gd"
+                class="w-full rounded-xl bg-navy-950 border border-navy-600 px-3.5 py-2.5 text-sm text-white" />
+            </div>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-navy-700 hover:bg-navy-600 text-white font-bold text-sm">Save Email</button>
+          </form>
+        </div>
+
+        <div class="md:col-span-2 rounded-2xl bg-navy-900 border border-navy-700 p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h3 class="text-lg font-black text-white">Full JSON Backup &amp; Restore</h3>
+            <p class="text-xs text-slate-300 mt-1">Exports &amp; imports employees, face photos, punch logs, Grenada holidays by year, admin PIN, and settings.</p>
+          </div>
+          <div class="flex flex-wrap gap-3">
+            <button type="button" id="btn-export-json" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm">Export Backup (.json)</button>
+            <label class="px-5 py-2.5 rounded-xl bg-navy-700 hover:bg-navy-600 text-white font-black text-sm cursor-pointer">
+              Restore Backup (.json)
+              <input type="file" id="input-import-json" accept="application/json,.json" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div id="modal-email-preview" class="hidden fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl rounded-3xl bg-navy-900 border-2 border-seacat-yellow shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-navy-950 border-b border-navy-700 flex items-center justify-between">
+        <h3 class="text-lg font-black text-white">Payroll Report Email Summary</h3>
+        <button type="button" id="btn-close-email-modal" class="w-9 h-9 rounded-full bg-navy-800 hover:bg-seacat-red text-white font-bold">✕</button>
+      </div>
+      <div class="p-5 space-y-3">
+        <textarea id="email-report-body" rows="12" readonly class="w-full rounded-xl bg-navy-950 border border-navy-700 p-3 text-xs font-mono text-slate-200"></textarea>
+        <div class="flex flex-wrap justify-end gap-2">
+          <button type="button" id="btn-copy-email-body" class="px-4 py-2.5 rounded-xl bg-navy-700 hover:bg-navy-600 text-white font-bold text-sm">Copy Summary</button>
+          <a id="btn-open-mailto" href="#" class="px-5 py-2.5 rounded-xl bg-seacat-yellow hover:bg-yellow-300 text-navy-950 font-black text-sm">Open in Mail App</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+       * 1. STORAGE LAYER: INDEXEDDB + AUTOMATIC LOCALSTORAGE/MEMORY FALLBACK
+       *    (Fixes iPad Coder / WKWebView file:// where IndexedDB is blocked)
+       * ===================================================================== */
+      const DB_NAME = 'SeacatTimeclockDB';
+      const DB_VERSION = 1;
+      let db = null;
+      let useFallback = false;
+      const memStore = { employees: [], punches: [], holidays: [], settings: [] };
+
+      const DEFAULT_GRENADA_HOLIDAYS = [
+        { id: 'hol-2026-01-01', name: "New Year's Day", date: '2026-01-01' },
+        { id: 'hol-2026-02-07', name: 'Independence Day', date: '2026-02-07' },
+        { id: 'hol-2026-04-03', name: 'Good Friday', date: '2026-04-03' },
+        { id: 'hol-2026-04-06', name: 'Easter Monday', date: '2026-04-06' },
+        { id: 'hol-2026-05-01', name: 'Labour Day', date: '2026-05-01' },
+        { id: 'hol-2026-05-25', name: 'Whit Monday', date: '2026-05-25' },
+        { id: 'hol-2026-06-04', name: 'Corpus Christi', date: '2026-06-04' },
+        { id: 'hol-2026-08-03', name: 'Emancipation Day', date: '2026-08-03' },
+        { id: 'hol-2026-08-10', name: 'Carnival Monday', date: '2026-08-10' },
+        { id: 'hol-2026-08-11', name: 'Carnival Tuesday', date: '2026-08-11' },
+        { id: 'hol-2026-10-25', name: 'Thanksgiving Day', date: '2026-10-25' },
+        { id: 'hol-2026-12-25', name: 'Christmas Day', date: '2026-12-25' },
+        { id: 'hol-2026-12-26', name: 'Boxing Day', date: '2026-12-26' }
+      ];
+
+      function lsLoad(storeName) {
+        try {
+          const raw = localStorage.getItem(`seacat_${storeName}`);
+          return raw ? JSON.parse(raw) : (memStore[storeName] || []);
+        } catch (e) {
+          return memStore[storeName] || [];
+        }
+      }
+
+      function lsSave(storeName, arr) {
+        memStore[storeName] = arr;
+        try {
+          localStorage.setItem(`seacat_${storeName}`, JSON.stringify(arr));
+        } catch (e) {
+          // Safe ignore if localStorage is also disabled
+        }
+      }
+
+      function openDB() {
+        return new Promise((resolve) => {
+          if (!window.indexedDB) {
+            useFallback = true;
+            return resolve(null);
+          }
+          let settled = false;
+          const timer = setTimeout(() => {
+            if (!settled) {
+              settled = true;
+              useFallback = true;
+              resolve(null);
+            }
+          }, 1200);
+          try {
+            const req = indexedDB.open(DB_NAME, DB_VERSION);
+            req.onupgradeneeded = (e) => {
+              const database = e.target.result;
+              if (!database.objectStoreNames.contains('employees')) database.createObjectStore('employees', { keyPath: 'id' });
+              if (!database.objectStoreNames.contains('punches')) database.createObjectStore('punches', { keyPath: 'id' });
+              if (!database.objectStoreNames.contains('holidays')) database.createObjectStore('holidays', { keyPath: 'id' });
+              if (!database.objectStoreNames.contains('settings')) database.createObjectStore('settings', { keyPath: 'key' });
+            };
+            req.onsuccess = (e) => {
+              if (!settled) {
+                settled = true;
+                clearTimeout(timer);
+                db = e.target.result;
+                resolve(db);
+              }
+            };
+            req.onerror = () => {
+              if (!settled) {
+                settled = true;
+                clearTimeout(timer);
+                useFallback = true;
+                resolve(null);
+              }
+            };
+          } catch (e) {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              useFallback = true;
+              resolve(null);
+            }
+          }
+        });
+      }
+
+      function dbGetAll(storeName) {
+        if (useFallback || !db) return Promise.resolve(lsLoad(storeName));
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(storeName, 'readonly');
+            const req = tx.objectStore(storeName).getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => resolve(lsLoad(storeName));
+          } catch (e) {
+            resolve(lsLoad(storeName));
+          }
+        });
+      }
+
+      function dbPut(storeName, value) {
+        if (useFallback || !db) {
+          const keyField = storeName === 'settings' ? 'key' : 'id';
+          const arr = lsLoad(storeName).filter((item) => item[keyField] !== value[keyField]);
+          arr.push(value);
+          lsSave(storeName, arr);
+          return Promise.resolve();
+        }
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(storeName, 'readwrite');
+            const req = tx.objectStore(storeName).put(value);
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve();
+          } catch (e) {
+            resolve();
+          }
+        });
+      }
+
+      function dbDelete(storeName, key) {
+        if (useFallback || !db) {
+          const keyField = storeName === 'settings' ? 'key' : 'id';
+          const arr = lsLoad(storeName).filter((item) => item[keyField] !== key);
+          lsSave(storeName, arr);
+          return Promise.resolve();
+        }
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(storeName, 'readwrite');
+            const req = tx.objectStore(storeName).delete(key);
+            req.onsuccess = () => resolve();
+            req.onerror = () => resolve();
+          } catch (e) {
+            resolve();
+          }
+        });
+      }
+
+      function dbClear(storeName) {
+        if (useFallback || !db) {
+          lsSave(storeName, []);
+          return Promise.resolve();
+        }
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(storeName, 'readwrite');
+            const req = tx.objectStore(storeName).clear();
+            req.onsuccess = () => resolve();
+            req.onerror = () => resolve();
+          } catch (e) {
+            resolve();
+          }
+        });
+      }
+
+      async function getSetting(key, fallback) {
+        const all = await dbGetAll('settings');
+        const found = all.find((s) => s.key === key);
+        return found ? found.value : fallback;
+      }
+
+      /* =====================================================================
+       * 2. APPLICATION STATE & HELPERS
+       * ===================================================================== */
+      let state = {
+        employees: [],
+        punches: [],
+        holidays: [],
+        adminPin: '1234',
+        reportEmail: '',
+        kioskPin: '',
+        adminPinInput: '',
+        matchedEmployee: null,
+        cameraStream: null,
+        autoScanTimer: null,
+        confirmCallback: null
+      };
+
+      const pad = (n) => String(n).padStart(2, '0');
+      function toLocalDateStr(d = new Date()) {
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      }
+      function formatCurrency(val) {
+        return `EC$${Number(val || 0).toFixed(2)}`;
+      }
+      function findHolidayForDate(dateStr) {
+        return state.holidays.find((h) => h.date === dateStr) || null;
+      }
+      function showToast(msg, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const colors = {
+          success: 'bg-emerald-600 border-emerald-400 text-white',
+          error: 'bg-seacat-red border-red-400 text-white',
+          warning: 'bg-seacat-yellow border-amber-500 text-navy-950',
+          info: 'bg-navy-800 border-seacat-yellow text-white'
+        };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto rounded-2xl border-2 px-4 py-3 text-sm font-bold shadow-2xl transition-all duration-300 ${colors[type] || colors.info}`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(-8px)';
+          setTimeout(() => el.remove(), 300);
+        }, 3800);
+      }
+
+      function showConfirmModal(title, message, onConfirm, okLabel = 'Proceed') {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        document.getElementById('btn-confirm-ok').textContent = okLabel;
+        state.confirmCallback = onConfirm;
+        document.getElementById('modal-confirm').classList.remove('hidden');
+      }
+
+      function hideConfirmModal() {
+        document.getElementById('modal-confirm').classList.add('hidden');
+        state.confirmCallback = null;
+      }
+
+      /* =====================================================================
+       * 3. LIVE CLOCK, DATE & TODAY HOLIDAY CHECK
+       * ===================================================================== */
+      function updateLiveClock() {
+        const now = new Date();
+        document.getElementById('live-clock').textContent = now.toLocaleTimeString('en-US', {
+          hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+        });
+        document.getElementById('live-date').textContent = now.toLocaleDateString('en-US', {
+          weekday: 'short', year: 'numeric', month: 'short', day: 'numeric'
+        });
+
+        const todayHoliday = findHolidayForDate(toLocalDateStr(now));
+        const banner = document.getElementById('today-holiday-banner');
+        const pill = document.getElementById('header-holiday-pill');
+        if (todayHoliday) {
+          banner.classList.remove('hidden');
+          pill.classList.remove('hidden');
+          document.getElementById('today-holiday-name').textContent = `${todayHoliday.name} (${todayHoliday.date})`;
+        } else {
+          banner.classList.add('hidden');
+          pill.classList.add('hidden');
+        }
+      }
+
+      /* =====================================================================
+       * 4. CAMERA & LOCAL FACE RECOGNITION
+       * ===================================================================== */
+      async function startCamera() {
+        const video = document.getElementById('kiosk-video');
+        const fallback = document.getElementById('cam-fallback');
+        const dot = document.getElementById('cam-status-dot');
+        const overlay = document.getElementById('scan-overlay');
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          fallback.classList.remove('hidden');
+          overlay.classList.add('hidden');
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-seacat-red';
+          document.getElementById('face-scan-status').textContent = 'Camera blocked in this viewer. Use 4-digit PIN.';
+          return;
+        }
+        try {
+          if (state.cameraStream) state.cameraStream.getTracks().forEach((t) => t.stop());
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+            audio: false
+          });
+          state.cameraStream = stream;
+          video.srcObject = stream;
+          fallback.classList.add('hidden');
+          overlay.classList.remove('hidden');
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+          document.getElementById('face-scan-status').textContent = 'Camera active. Auto-scanning for enrolled staff.';
+          startAutoFaceScan();
+        } catch (err) {
+          fallback.classList.remove('hidden');
+          overlay.classList.add('hidden');
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-seacat-red';
+          document.getElementById('face-scan-status').textContent = 'Camera inactive. Use 4-digit PIN keypad.';
+        }
+      }
+
+      function computeImageSignature(imgSource) {
+        return new Promise((resolve) => {
+          const canvas = document.createElement('canvas');
+          const size = 16;
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(imgSource, 0, 0, size, size);
+          const data = ctx.getImageData(0, 0, size, size).data;
+          const vec = [];
+          for (let i = 0; i < data.length; i += 4) {
+            vec.push(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+          }
+          resolve(vec);
+        });
+      }
+
+      function compareSignatures(a, b) {
+        if (!a || !b || a.length !== b.length) return 0;
+        let diff = 0;
+        for (let i = 0; i < a.length; i++) diff += Math.abs(a[i] - b[i]);
+        return Math.max(0, Math.round((1 - (diff / a.length) / 255) * 100));
+      }
+
+      function captureCurrentVideoDataURL() {
+        const video = document.getElementById('kiosk-video');
+        if (!video || !video.videoWidth) return null;
+        const canvas = document.getElementById('kiosk-snapshot-canvas');
+        canvas.width = 320;
+        canvas.height = 240;
+        const ctx = canvas.getContext('2d');
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/jpeg', 0.78);
+      }
+
+      async function runFaceMatch(manual = false) {
+        const video = document.getElementById('kiosk-video');
+        if (!video || !video.videoWidth) {
+          if (manual) showToast('Camera is not active yet.', 'warning');
+          return;
+        }
+        const enrolled = state.employees.filter((e) => e.faceSig && e.faceSig.length > 0);
+        if (enrolled.length === 0) {
+          if (manual) showToast('No employee face references enrolled yet.', 'info');
+          return;
+        }
+        const liveSig = await computeImageSignature(video);
+        let bestEmp = null;
+        let bestScore = 0;
+        for (const emp of enrolled) {
+          const score = compareSignatures(liveSig, emp.faceSig);
+          if (score > bestScore) { bestScore = score; bestEmp = emp; }
+        }
+        const badge = document.getElementById('face-match-badge');
+        if (bestEmp && bestScore >= 78) {
+          state.matchedEmployee = bestEmp;
+          badge.classList.remove('hidden');
+          document.getElementById('face-match-thumb').src = bestEmp.photo || 'https://placehold.co/64x64/0B192C/FACC15?text=SC';
+          document.getElementById('face-match-name').textContent = bestEmp.name;
+          document.getElementById('face-match-meta').textContent = `ID ${bestEmp.pin} • Confidence ${bestScore}%`;
+          if (manual) {
+            state.kioskPin = bestEmp.pin;
+            renderKioskPin();
+            showToast(`Matched ${bestEmp.name} (${bestScore}%)`, 'success');
+          }
+        } else {
+          badge.classList.add('hidden');
+          if (manual) showToast('No strong face match found. Please enter your 4-digit PIN.', 'warning');
+        }
+      }
+
+      function startAutoFaceScan() {
+        if (state.autoScanTimer) clearInterval(state.autoScanTimer);
+        state.autoScanTimer = setInterval(() => {
+          const auto = document.getElementById('toggle-auto-face').checked;
+          const adminOpen = !document.getElementById('modal-admin-panel').classList.contains('hidden');
+          if (auto && !adminOpen) runFaceMatch(false);
+        }, 2500);
+      }
+
+      /* =====================================================================
+       * 5. KIOSK PIN KEYPAD & CLOCK IN / CLOCK OUT LOGIC
+       * ===================================================================== */
+      function renderKioskPin() {
+        for (let i = 0; i < 4; i++) {
+          document.getElementById(`pin-box-${i}`).textContent = state.kioskPin[i] !== undefined ? state.kioskPin[i] : '';
+        }
+        const pill = document.getElementById('identified-employee-pill');
+        if (state.kioskPin.length === 4) {
+          const emp = state.employees.find((e) => e.pin === state.kioskPin);
+          if (emp) {
+            pill.textContent = `✓ ${emp.name} (${formatCurrency(emp.rate)}/h)`;
+            pill.className = 'px-3 py-1 rounded-full bg-emerald-600/30 border border-emerald-400 text-emerald-200 text-xs font-extrabold';
+          } else {
+            pill.textContent = 'PIN Not Found';
+            pill.className = 'px-3 py-1 rounded-full bg-seacat-red/40 border border-red-400 text-red-200 text-xs font-extrabold';
+          }
+        } else {
+          pill.textContent = 'Enter PIN or Scan Face';
+          pill.className = 'px-3 py-1 rounded-full bg-navy-800 text-slate-300 text-xs font-bold';
+        }
+      }
+
+      function setKioskFeedback(msg, type = 'info') {
+        const el = document.getElementById('kiosk-feedback');
+        const map = {
+          success: 'bg-emerald-500/20 border-emerald-400 text-emerald-200',
+          error: 'bg-seacat-red/30 border-red-400 text-red-200',
+          warning: 'bg-seacat-yellow/20 border-seacat-yellow text-seacat-yellow',
+          info: 'bg-navy-800 border-navy-600 text-slate-200'
+        };
+        el.className = `mt-3 rounded-xl px-4 py-2.5 text-sm font-bold text-center border ${map[type] || map.info}`;
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      }
+
+      function getLastPunchForEmployee(employeeId) {
+        const list = state.punches
+          .filter((p) => p.employeeId === employeeId)
+          .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+        return list[0] || null;
+      }
+
+      async function recordPunch(employee, type, method) {
+        const now = new Date();
+        const dateStr = toLocalDateStr(now);
+        const holiday = findHolidayForDate(dateStr);
+        const punch = {
+          id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          employeeId: employee.id,
+          employeeName: employee.name,
+          employeePin: employee.pin,
+          type,
+          timestamp: now.toISOString(),
+          date: dateStr,
+          method,
+          isHoliday: Boolean(holiday),
+          holidayName: holiday ? holiday.name : ''
+        };
+        await dbPut('punches', punch);
+        state.punches.push(punch);
+        state.kioskPin = '';
+        renderKioskPin();
+        renderRecentPunches();
+        const label = type === 'IN' ? 'CLOCKED IN' : 'CLOCKED OUT';
+        const holText = holiday ? ` • ${holiday.name} (2×)` : '';
+        setKioskFeedback(`✓ ${employee.name} ${label} at ${now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}${holText}`, 'success');
+        showToast(`${employee.name} ${label}`, 'success');
+      }
+
+      function handlePunchAttempt(type) {
+        let emp = null;
+        let method = 'PIN';
+        if (state.kioskPin.length === 4) {
+          emp = state.employees.find((e) => e.pin === state.kioskPin);
+        } else if (state.matchedEmployee) {
+          emp = state.matchedEmployee;
+          method = 'FACE';
+        }
+        if (!emp) {
+          setKioskFeedback('Please enter a valid 4-digit Employee PIN or scan your face.', 'error');
+          showToast('Invalid or missing Employee PIN', 'error');
+          return;
+        }
+        const lastPunch = getLastPunchForEmployee(emp.id);
+        if (type === 'IN' && lastPunch && lastPunch.type === 'IN') {
+          showConfirmModal('Duplicate Clock In Warning', `${emp.name} is already CLOCKED IN (since ${new Date(lastPunch.timestamp).toLocaleString()}).\n\nDo you still want to record another Clock In?`, () => recordPunch(emp, 'IN', method), 'Confirm Clock In');
+          return;
+        }
+        if (type === 'OUT' && (!lastPunch || lastPunch.type === 'OUT')) {
+          showConfirmModal('Missing Clock In Warning', `${emp.name} does not have an open Clock In shift.\n\nDo you still want to record this Clock Out?`, () => recordPunch(emp, 'OUT', method), 'Confirm Clock Out');
+          return;
+        }
+        recordPunch(emp, type, method);
+      }
+
+      function renderRecentPunches() {
+        const todayStr = toLocalDateStr(new Date());
+        const todayPunches = state.punches
+          .filter((p) => p.date === todayStr)
+          .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+        document.getElementById('today-punch-count').textContent = `${todayPunches.length} punch${todayPunches.length === 1 ? '' : 'es'}`;
+        const container = document.getElementById('recent-punches-list');
+        if (todayPunches.length === 0) {
+          container.innerHTML = '<p class="text-sm text-slate-400 text-center py-6">No punches recorded today yet.</p>';
+          return;
+        }
+        container.innerHTML = todayPunches.slice(0, 12).map((p) => {
+          const isIn = p.type === 'IN';
+          const time = new Date(p.timestamp).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+          const badge = isIn ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40' : 'bg-seacat-red/25 text-red-200 border-red-400/40';
+          const holBadge = p.isHoliday ? `<span class="px-1.5 py-0.5 rounded bg-seacat-yellow text-navy-950 text-[10px] font-black ml-1.5">2× ${p.holidayName}</span>` : '';
+          return `
+            <div class="rounded-xl bg-navy-950/80 border border-navy-800 px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-sm font-extrabold text-white truncate">${p.employeeName}${holBadge}</p>
+                <p class="text-[11px] font-medium text-slate-400">${time} • ${p.method}</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg border text-[11px] font-black uppercase ${badge}">${isIn ? 'IN' : 'OUT'}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      /* =====================================================================
+       * 6. PAYROLL, CSV, EMAIL, EMPLOYEES, HOLIDAYS, BACKUP
+       * ===================================================================== */
+      function computeDailyShiftsAndPayroll(fromDate, toDate) {
+        const dailyRows = [];
+        const empSummaries = new Map();
+        state.employees.forEach((emp) => {
+          empSummaries.set(emp.id, { employee: emp, regularHours: 0, otHours: 0, holidayHours: 0, grossPay: 0, nis: 0, netPay: 0 });
+        });
+        const sortedPunches = [...state.punches]
+          .filter((p) => (!fromDate || p.date >= fromDate) && (!toDate || p.date <= toDate))
+          .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+        const byEmpDate = {};
+        for (const p of sortedPunches) {
+          const key = `${p.employeeId}__${p.date}`;
+          if (!byEmpDate[key]) byEmpDate[key] = [];
+          byEmpDate[key].push(p);
+        }
+        Object.keys(byEmpDate).sort().forEach((key) => {
+          const list = byEmpDate[key];
+          const empId = list[0].employeeId;
+          const dateStr = list[0].date;
+          const emp = state.employees.find((e) => e.id === empId) || { id: empId, name: list[0].employeeName, pin: list[0].employeePin, rate: 0 };
+          const holiday = findHolidayForDate(dateStr);
+          let totalMs = 0, openIn = null;
+          for (const p of list) {
+            if (p.type === 'IN') openIn = new Date(p.timestamp);
+            else if (p.type === 'OUT' && openIn) {
+              const diff = new Date(p.timestamp) - openIn;
+              if (diff > 0) totalMs += diff;
+              openIn = null;
+            }
+          }
+          const totalHrs = +(totalMs / 3600000).toFixed(2);
+          if (totalHrs <= 0) return;
+          const regHrs = holiday ? 0 : +Math.min(8, totalHrs).toFixed(2);
+          const otHrs = holiday ? 0 : +Math.max(0, totalHrs - 8).toFixed(2);
+          const holHrs = holiday ? totalHrs : 0;
+          const rate = Number(emp.rate || 0);
+          const gross = +(regHrs * rate + otHrs * rate * 1.5 + holHrs * rate * 2).toFixed(2);
+          const nis = +(gross * 0.06).toFixed(2);
+          const net = +(gross - nis).toFixed(2);
+          dailyRows.push({ employeeName: emp.name, pin: emp.pin, date: dateStr, isHoliday: Boolean(holiday), holidayName: holiday ? holiday.name : '', rate, totalHrs, regHrs, otHrs, holHrs, gross, nis, net });
+          if (!empSummaries.has(emp.id)) empSummaries.set(emp.id, { employee: emp, regularHours: 0, otHours: 0, holidayHours: 0, grossPay: 0, nis: 0, netPay: 0 });
+          const s = empSummaries.get(emp.id);
+          s.regularHours += regHrs; s.otHours += otHrs; s.holidayHours += holHrs; s.grossPay += gross; s.nis += nis; s.netPay += net;
+        });
+        return { dailyRows, summaries: Array.from(empSummaries.values()) };
+      }
+
+      function renderPayroll() {
+        const { summaries } = computeDailyShiftsAndPayroll(document.getElementById('payroll-from').value, document.getElementById('payroll-to').value);
+        let totGross = 0, totNis = 0, totNet = 0, totHrs = 0;
+        summaries.forEach((s) => { totGross += s.grossPay; totNis += s.nis; totNet += s.netPay; totHrs += s.regularHours + s.otHours + s.holidayHours; });
+        document.getElementById('payroll-summary-cards').innerHTML = `
+          <div class="rounded-2xl bg-navy-900 border border-navy-700 p-4"><p class="text-[11px] font-bold uppercase text-slate-400">Total Hours</p><p class="text-xl sm:text-2xl font-black text-white mt-1">${totHrs.toFixed(2)}h</p></div>
+          <div class="rounded-2xl bg-navy-900 border border-navy-700 p-4"><p class="text-[11px] font-bold uppercase text-slate-400">Gross Pay (XCD)</p><p class="text-xl sm:text-2xl font-black text-seacat-yellow mt-1">${formatCurrency(totGross)}</p></div>
+          <div class="rounded-2xl bg-navy-900 border border-navy-700 p-4"><p class="text-[11px] font-bold uppercase text-slate-400">Total NIS (6%)</p><p class="text-xl sm:text-2xl font-black text-red-400 mt-1">${formatCurrency(totNis)}</p></div>
+          <div class="rounded-2xl bg-navy-900 border border-emerald-500/50 p-4"><p class="text-[11px] font-bold uppercase text-emerald-300">Net Pay (XCD)</p><p class="text-xl sm:text-2xl font-black text-emerald-400 mt-1">${formatCurrency(totNet)}</p></div>
+        `;
+        const tbody = document.getElementById('payroll-tbody');
+        if (summaries.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">No employees found.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = summaries.map((s) => `
+          <tr class="hover:bg-navy-800/60">
+            <td class="px-4 py-3 font-bold text-white">${s.employee.name} <span class="text-xs text-slate-400">(${s.employee.pin})</span></td>
+            <td class="px-4 py-3 text-right tabular-nums">${formatCurrency(s.employee.rate)}</td>
+            <td class="px-4 py-3 text-right tabular-nums">${s.regularHours.toFixed(2)}</td>
+            <td class="px-4 py-3 text-right tabular-nums text-amber-300 font-bold">${s.otHours.toFixed(2)}</td>
+            <td class="px-4 py-3 text-right tabular-nums text-seacat-yellow font-bold">${s.holidayHours.toFixed(2)}</td>
+            <td class="px-4 py-3 text-right tabular-nums font-bold">${formatCurrency(s.grossPay)}</td>
+            <td class="px-4 py-3 text-right tabular-nums text-red-300">${formatCurrency(s.nis)}</td>
+            <td class="px-4 py-3 text-right tabular-nums font-black text-emerald-400">${formatCurrency(s.netPay)}</td>
+          </tr>
+        `).join('');
+      }
+
+      function exportPayrollCSV() {
+        const fromDate = document.getElementById('payroll-from').value;
+        const toDate = document.getElementById('payroll-to').value;
+        const { dailyRows } = computeDailyShiftsAndPayroll(fromDate, toDate);
+        if (dailyRows.length === 0) { showToast('No shift data in the selected date range to export.', 'warning'); return; }
+        const header = ['Employee', 'PIN', 'Date', 'Holiday (YES/NO)', 'Holiday Name', 'Hourly Rate (XCD)', 'Total Hours', 'Regular Hrs (1x)', 'Overtime Hrs (1.5x)', 'Holiday Hrs (2x)', 'Gross Pay (XCD)', 'NIS (6%)', 'Net Pay (XCD)'];
+        const lines = [header.join(',')];
+        dailyRows.forEach((r, idx) => {
+          const rowNum = idx + 2;
+          const safeName = `"${String(r.employeeName).replace(/"/g, '""')}"`;
+          const safeHolName = `"${String(r.holidayName).replace(/"/g, '""')}"`;
+          lines.push([safeName, r.pin, r.date, r.isHoliday ? 'YES' : 'NO', safeHolName, r.rate.toFixed(2), r.totalHrs.toFixed(2),
+            `"=IF(D${rowNum}=""YES"",0,MIN(8,G${rowNum}))"`, `"=IF(D${rowNum}=""YES"",0,MAX(0,G${rowNum}-8))"`,
+            `"=IF(D${rowNum}=""YES"",G${rowNum},0)"`, `"=(H${rowNum}*F${rowNum})+(I${rowNum}*F${rowNum}*1.5)+(J${rowNum}*F${rowNum}*2)"`,
+            `"=ROUND(K${rowNum}*0.06,2)"`, `"=ROUND(K${rowNum}-L${rowNum},2)"`].join(','));
+        });
+        const lastRow = dailyRows.length + 1;
+        lines.push(['"TOTALS"', '""', '""', '""', '""', '""', `"=SUM(G2:G${lastRow})"`, `"=SUM(H2:H${lastRow})"`, `"=SUM(I2:I${lastRow})"`, `"=SUM(J2:J${lastRow})"`, `"=SUM(K2:K${lastRow})"`, `"=SUM(L2:L${lastRow})"`, `"=SUM(M2:M${lastRow})"`].join(','));
+        const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = `seacat-payroll-${fromDate || 'all'}-to-${toDate || 'all'}.csv`;
+        document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        showToast('CSV with Excel formulas exported!', 'success');
+      }
+
+      function openEmailReportModal() {
+        const fromDate = document.getElementById('payroll-from').value || 'Start';
+        const toDate = document.getElementById('payroll-to').value || 'Today';
+        const { summaries } = computeDailyShiftsAndPayroll(document.getElementById('payroll-from').value, document.getElementById('payroll-to').value);
+        let lines = ['SEACAT SUSHI BAR — GRENADA (XCD)', `Payroll & NIS Summary (${fromDate} to ${toDate})`, '--------------------------------------------------'];
+        let totGross = 0, totNis = 0, totNet = 0;
+        summaries.forEach((s) => {
+          totGross += s.grossPay; totNis += s.nis; totNet += s.netPay;
+          lines.push(`${s.employee.name} (ID ${s.employee.pin}): Reg ${s.regularHours.toFixed(2)}h | OT ${s.otHours.toFixed(2)}h (1.5x) | Hol ${s.holidayHours.toFixed(2)}h (2x) | Gross ${formatCurrency(s.grossPay)} | NIS ${formatCurrency(s.nis)} | Net ${formatCurrency(s.netPay)}`);
+        });
+        lines.push('--------------------------------------------------', `TOTAL GROSS: ${formatCurrency(totGross)}`, `TOTAL NIS (6%): ${formatCurrency(totNis)}`, `TOTAL NET PAY: ${formatCurrency(totNet)}`);
+        const body = lines.join('\n');
+        document.getElementById('email-report-body').value = body;
+        document.getElementById('btn-open-mailto').href = `mailto:${encodeURIComponent(state.reportEmail || '')}?subject=${encodeURIComponent(`Seacat Sushi Bar Payroll Report (${fromDate} to ${toDate})`)}&body=${encodeURIComponent(body)}`;
+        document.getElementById('modal-email-preview').classList.remove('hidden');
+      }
+
+      function renderEmployeesList() {
+        document.getElementById('emp-count-badge').textContent = `${state.employees.length} employee${state.employees.length === 1 ? '' : 's'}`;
+        const container = document.getElementById('employees-list');
+        if (state.employees.length === 0) {
+          container.innerHTML = '<p class="text-sm text-slate-400 text-center py-6">No employees added yet. Use the form to add staff.</p>';
+          return;
+        }
+        container.innerHTML = state.employees.map((e) => `
+          <div class="rounded-xl bg-navy-950 border border-navy-800 p-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <img src="${e.photo || 'https://placehold.co/64x64/0B192C/FACC15?text=SC'}" alt="${e.name}" class="w-12 h-12 rounded-xl object-cover border border-seacat-yellow/50 shrink-0" />
+              <div class="min-w-0">
+                <p class="text-sm font-black text-white truncate">${e.name}</p>
+                <p class="text-xs font-semibold text-seacat-yellow">ID/PIN: ${e.pin} • ${formatCurrency(e.rate)}/hr</p>
+                <p class="text-[10px] font-semibold text-slate-400">${e.faceSig ? '✓ Face reference saved' : 'No face reference'}</p>
+              </div>
+            </div>
+            <div class="flex gap-1.5 shrink-0">
+              <button type="button" data-edit-emp="${e.id}" class="px-3 py-1.5 rounded-lg bg-navy-800 hover:bg-navy-700 text-xs font-bold text-white">Edit</button>
+              <button type="button" data-del-emp="${e.id}" class="px-3 py-1.5 rounded-lg bg-seacat-red/80 hover:bg-seacat-red text-xs font-bold text-white">Delete</button>
+            </div>
+          </div>
+        `).join('');
+        container.querySelectorAll('[data-edit-emp]').forEach((btn) => {
+          btn.onclick = () => {
+            const emp = state.employees.find((x) => x.id === btn.dataset.editEmp);
+            if (!emp) return;
+            document.getElementById('emp-form-title').textContent = 'Edit Employee';
+            document.getElementById('emp-editing-id').value = emp.id;
+            document.getElementById('emp-pin').value = emp.pin;
+            document.getElementById('emp-name').value = emp.name;
+            document.getElementById('emp-rate').value = emp.rate;
+            document.getElementById('emp-photo-data').value = emp.photo || '';
+            document.getElementById('emp-photo-preview').src = emp.photo || 'https://placehold.co/96x96/0B192C/FACC15?text=FACE';
+          };
+        });
+        container.querySelectorAll('[data-del-emp]').forEach((btn) => {
+          btn.onclick = () => {
+            const emp = state.employees.find((x) => x.id === btn.dataset.delEmp);
+            if (!emp) return;
+            showConfirmModal('Delete Employee', `Remove ${emp.name} (ID ${emp.pin})?`, async () => {
+              await dbDelete('employees', emp.id);
+              state.employees = state.employees.filter((x) => x.id !== emp.id);
+              renderEmployeesList(); renderPayroll(); showToast(`Deleted ${emp.name}`, 'info');
+            }, 'Delete');
+          };
+        });
+      }
+
+      function renderHolidayYearFilter() {
+        const select = document.getElementById('holiday-year-filter');
+        const currentYear = String(new Date().getFullYear());
+        const years = new Set([currentYear, '2026', '2027']);
+        state.holidays.forEach((h) => years.add(h.date.slice(0, 4)));
+        const sorted = Array.from(years).sort();
+        const prev = select.value || currentYear;
+        select.innerHTML = `<option value="ALL">All Years</option>` + sorted.map((y) => `<option value="${y}">${y}</option>`).join('');
+        select.value = sorted.includes(prev) ? prev : 'ALL';
+      }
+
+      function renderHolidaysList() {
+        const yearFilter = document.getElementById('holiday-year-filter').value;
+        const list = state.holidays.filter((h) => yearFilter === 'ALL' || h.date.startsWith(yearFilter)).sort((a, b) => a.date.localeCompare(b.date));
+        const container = document.getElementById('holidays-list');
+        if (list.length === 0) {
+          container.innerHTML = '<p class="text-sm text-slate-400 text-center py-6">No holidays configured for this year.</p>';
+          return;
+        }
+        container.innerHTML = list.map((h) => `
+          <div class="rounded-xl bg-navy-950 border border-navy-800 px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div><p class="text-sm font-black text-white">${h.name}</p><p class="text-xs font-semibold text-seacat-yellow">${h.date} • 2× Holiday Rate</p></div>
+            <div class="flex gap-1.5">
+              <button type="button" data-edit-hol="${h.id}" class="px-3 py-1.5 rounded-lg bg-navy-800 hover:bg-navy-700 text-xs font-bold text-white">Edit</button>
+              <button type="button" data-del-hol="${h.id}" class="px-3 py-1.5 rounded-lg bg-seacat-red/80 hover:bg-seacat-red text-xs font-bold text-white">Delete</button>
+            </div>
+          </div>
+        `).join('');
+        container.querySelectorAll('[data-edit-hol]').forEach((btn) => {
+          btn.onclick = () => {
+            const h = state.holidays.find((x) => x.id === btn.dataset.editHol);
+            if (!h) return;
+            document.getElementById('holiday-form-title').textContent = 'Edit Grenada Holiday';
+            document.getElementById('holiday-editing-id').value = h.id;
+            document.getElementById('holiday-name').value = h.name;
+            document.getElementById('holiday-date').value = h.date;
+          };
+        });
+        container.querySelectorAll('[data-del-hol]').forEach((btn) => {
+          btn.onclick = () => {
+            const h = state.holidays.find((x) => x.id === btn.dataset.delHol);
+            if (!h) return;
+            showConfirmModal('Delete Holiday', `Remove ${h.name} (${h.date})?`, async () => {
+              await dbDelete('holidays', h.id);
+              state.holidays = state.holidays.filter((x) => x.id !== h.id);
+              renderHolidaysList(); updateLiveClock(); renderPayroll(); showToast('Holiday deleted.', 'info');
+            }, 'Delete');
+          };
+        });
+      }
+
+      function renderPunchesTable() {
+        const tbody = document.getElementById('punches-tbody');
+        const sorted = [...state.punches].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+        if (sorted.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">No punches recorded yet.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = sorted.map((p) => `
+          <tr class="hover:bg-navy-800/60">
+            <td class="px-4 py-2.5 text-xs font-medium text-slate-200 whitespace-nowrap">${new Date(p.timestamp).toLocaleString()}</td>
+            <td class="px-4 py-2.5 font-bold text-white">${p.employeeName} <span class="text-xs text-slate-400">(${p.employeePin})</span></td>
+            <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded text-xs font-black ${p.type === 'IN' ? 'bg-emerald-600/30 text-emerald-300' : 'bg-seacat-red/30 text-red-200'}">${p.type}</span></td>
+            <td class="px-4 py-2.5 text-xs text-slate-300">${p.method}</td>
+            <td class="px-4 py-2.5 text-xs text-seacat-yellow font-bold">${p.isHoliday ? `2× ${p.holidayName}` : '—'}</td>
+            <td class="px-4 py-2.5 text-right"><button type="button" data-del-punch="${p.id}" class="text-xs font-bold text-red-400 hover:text-red-300">Delete</button></td>
+          </tr>
+        `).join('');
+        tbody.querySelectorAll('[data-del-punch]').forEach((btn) => {
+          btn.onclick = async () => {
+            await dbDelete('punches', btn.dataset.delPunch);
+            state.punches = state.punches.filter((x) => x.id !== btn.dataset.delPunch);
+            renderPunchesTable(); renderRecentPunches(); renderPayroll();
+          };
+        });
+      }
+
+      function exportBackupJSON() {
+        const payload = { app: 'Seacat Sushi Bar Timeclock Kiosk', exportedAt: new Date().toISOString(), adminPin: state.adminPin, reportEmail: state.reportEmail, employees: state.employees, holidays: state.holidays, punches: state.punches };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = `seacat-timeclock-backup-${toLocalDateStr(new Date())}.json`;
+        document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        showToast('Full JSON backup exported!', 'success');
+      }
+
+      async function importBackupJSON(file) {
+        try {
+          const data = JSON.parse(await file.text());
+          if (data.adminPin && /^\d{4}$/.test(String(data.adminPin))) { state.adminPin = String(data.adminPin); await dbPut('settings', { key: 'adminPin', value: state.adminPin }); }
+          if (typeof data.reportEmail === 'string') { state.reportEmail = data.reportEmail; await dbPut('settings', { key: 'reportEmail', value: state.reportEmail }); document.getElementById('setting-report-email').value = state.reportEmail; }
+          if (Array.isArray(data.employees)) { await dbClear('employees'); for (const e of data.employees) await dbPut('employees', e); state.employees = data.employees; }
+          if (Array.isArray(data.holidays)) { await dbClear('holidays'); for (const h of data.holidays) await dbPut('holidays', h); state.holidays = data.holidays; }
+          if (Array.isArray(data.punches)) { await dbClear('punches'); for (const p of data.punches) await dbPut('punches', p); state.punches = data.punches; }
+          renderEmployeesList(); renderHolidayYearFilter(); renderHolidaysList(); renderPunchesTable(); renderRecentPunches(); renderPayroll(); updateLiveClock();
+          showToast('Backup restored successfully!', 'success');
+        } catch (err) {
+          showToast('Invalid JSON backup file.', 'error');
+        }
+      }
+
+      function bindEvents() {
+        document.querySelectorAll('[data-key]').forEach((btn) => {
+          btn.addEventListener('click', () => { if (state.kioskPin.length < 4) { state.kioskPin += btn.dataset.key; renderKioskPin(); } });
+        });
+        document.getElementById('btn-key-clear').addEventListener('click', () => { state.kioskPin = ''; document.getElementById('kiosk-feedback').classList.add('hidden'); renderKioskPin(); });
+        document.getElementById('btn-key-back').addEventListener('click', () => { state.kioskPin = state.kioskPin.slice(0, -1); renderKioskPin(); });
+        document.getElementById('btn-clock-in').addEventListener('click', () => handlePunchAttempt('IN'));
+        document.getElementById('btn-clock-out').addEventListener('click', () => handlePunchAttempt('OUT'));
+        document.getElementById('btn-retry-cam').addEventListener('click', startCamera);
+        document.getElementById('btn-manual-scan').addEventListener('click', () => runFaceMatch(true));
+
+        document.getElementById('btn-confirm-cancel').addEventListener('click', hideConfirmModal);
+        document.getElementById('btn-confirm-ok').addEventListener('click', () => { const cb = state.confirmCallback; hideConfirmModal(); if (typeof cb === 'function') cb(); });
+
+        document.getElementById('btn-open-admin').addEventListener('click', () => {
+          state.adminPinInput = '';
+          document.getElementById('admin-pin-display').textContent = '• • • •';
+          document.getElementById('admin-pin-error').classList.add('hidden');
+          document.getElementById('modal-admin-pin').classList.remove('hidden');
+        });
+        document.getElementById('btn-close-pin-modal').addEventListener('click', () => document.getElementById('modal-admin-pin').classList.add('hidden'));
+        document.querySelectorAll('[data-admin-key]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (state.adminPinInput.length < 4) {
+              state.adminPinInput += btn.dataset.adminKey;
+              document.getElementById('admin-pin-display').textContent = state.adminPinInput.padEnd(4, '•').split('').join(' ');
+            }
+          });
+        });
+        document.getElementById('btn-admin-key-clear').addEventListener('click', () => { state.adminPinInput = ''; document.getElementById('admin-pin-display').textContent = '• • • •'; });
+        document.getElementById('btn-admin-key-enter').addEventListener('click', () => {
+          if (state.adminPinInput === state.adminPin) {
+            document.getElementById('modal-admin-pin').classList.add('hidden');
+            document.getElementById('modal-admin-panel').classList.remove('hidden');
+            renderPayroll(); renderEmployeesList(); renderHolidayYearFilter(); renderHolidaysList(); renderPunchesTable();
+          } else {
+            const err = document.getElementById('admin-pin-error');
+            err.textContent = 'Incorrect Manager PIN. Try again.'; err.classList.remove('hidden');
+            state.adminPinInput = ''; document.getElementById('admin-pin-display').textContent = '• • • •';
+          }
+        });
+        document.getElementById('btn-close-admin-panel').addEventListener('click', () => document.getElementById('modal-admin-panel').classList.add('hidden'));
+
+        document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.admin-tab-btn').forEach((b) => { b.className = 'admin-tab-btn px-4 py-2.5 rounded-xl text-sm font-extrabold bg-navy-800 text-white hover:bg-navy-700'; });
+            btn.className = 'admin-tab-btn px-4 py-2.5 rounded-xl text-sm font-extrabold bg-seacat-yellow text-navy-950';
+            document.querySelectorAll('.admin-tab-content').forEach((sec) => sec.classList.add('hidden'));
+            document.getElementById(`tab-${btn.dataset.adminTab}`).classList.remove('hidden');
+          });
+        });
+
+        document.getElementById('btn-refresh-payroll').addEventListener('click', renderPayroll);
+        document.getElementById('btn-export-csv').addEventListener('click', exportPayrollCSV);
+        document.getElementById('btn-email-report').addEventListener('click', openEmailReportModal);
+        document.getElementById('btn-close-email-modal').addEventListener('click', () => document.getElementById('modal-email-preview').classList.add('hidden'));
+        document.getElementById('btn-copy-email-body').addEventListener('click', () => { document.getElementById('email-report-body').select(); document.execCommand('copy'); showToast('Payroll summary copied!', 'success'); });
+
+        document.getElementById('btn-capture-emp-face').addEventListener('click', () => {
+          const dataUrl = captureCurrentVideoDataURL();
+          if (!dataUrl) { showToast('Start kiosk camera first to capture a face.', 'warning'); return; }
+          document.getElementById('emp-photo-data').value = dataUrl;
+          document.getElementById('emp-photo-preview').src = dataUrl;
+          showToast('Face snapshot captured!', 'success');
+        });
+        document.getElementById('emp-photo-upload').addEventListener('change', (e) => {
+          const file = e.target.files[0]; if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => { document.getElementById('emp-photo-data').value = reader.result; document.getElementById('emp-photo-preview').src = reader.result; };
+          reader.readAsDataURL(file);
+        });
+        document.getElementById('btn-emp-reset').addEventListener('click', () => {
+          document.getElementById('employee-form').reset();
+          document.getElementById('emp-form-title').textContent = 'Add Employee';
+          document.getElementById('emp-editing-id').value = '';
+          document.getElementById('emp-photo-data').value = '';
+          document.getElementById('emp-photo-preview').src = 'https://placehold.co/96x96/0B192C/FACC15?text=FACE';
+        });
+        document.getElementById('employee-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const editingId = document.getElementById('emp-editing-id').value;
+          const pin = document.getElementById('emp-pin').value.trim();
+          const name = document.getElementById('emp-name').value.trim();
+          const rate = parseFloat(document.getElementById('emp-rate').value) || 0;
+          const photo = document.getElementById('emp-photo-data').value;
+          if (!/^\d{4}$/.test(pin)) { showToast('ID / PIN must be exactly 4 digits.', 'error'); return; }
+          const dup = state.employees.find((x) => x.pin === pin && x.id !== editingId);
+          if (dup) { showToast(`PIN ${pin} is already assigned to ${dup.name}.`, 'error'); return; }
+          let faceSig = null;
+          if (photo) {
+            const img = new Image(); img.src = photo;
+            await new Promise((r) => { img.onload = r; img.onerror = r; });
+            if (img.naturalWidth > 0) faceSig = await computeImageSignature(img);
+          }
+          const emp = { id: editingId || `emp-${Date.now()}`, pin, name, rate, photo, faceSig };
+          await dbPut('employees', emp);
+          if (editingId) state.employees = state.employees.map((x) => (x.id === editingId ? emp : x));
+          else state.employees.push(emp);
+          document.getElementById('btn-emp-reset').click();
+          renderEmployeesList(); renderPayroll(); showToast(`Saved ${name}!`, 'success');
+        });
+
+        document.getElementById('holiday-year-filter').addEventListener('change', renderHolidaysList);
+        document.getElementById('btn-holiday-reset').addEventListener('click', () => {
+          document.getElementById('holiday-form').reset();
+          document.getElementById('holiday-form-title').textContent = 'Add / Edit Grenada Holiday';
+          document.getElementById('holiday-editing-id').value = '';
+        });
+        document.getElementById('holiday-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const editingId = document.getElementById('holiday-editing-id').value;
+          const name = document.getElementById('holiday-name').value.trim();
+          const date = document.getElementById('holiday-date').value;
+          const hol = { id: editingId || `hol-${date}-${Date.now()}`, name, date };
+          await dbPut('holidays', hol);
+          if (editingId) state.holidays = state.holidays.map((x) => (x.id === editingId ? hol : x));
+          else state.holidays.push(hol);
+          document.getElementById('btn-holiday-reset').click();
+          renderHolidayYearFilter(); renderHolidaysList(); updateLiveClock(); renderPayroll(); showToast(`Holiday "${name}" saved.`, 'success');
+        });
+
+        document.getElementById('btn-clear-punches').addEventListener('click', () => {
+          showConfirmModal('Clear All Punch History', 'This will permanently delete ALL recorded Clock In / Clock Out logs. Are you sure?', async () => {
+            await dbClear('punches'); state.punches = []; renderPunchesTable(); renderRecentPunches(); renderPayroll(); showToast('All punch history cleared.', 'info');
+          }, 'Clear Everything');
+        });
+
+        document.getElementById('form-change-pin').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const p1 = document.getElementById('new-admin-pin').value.trim();
+          const p2 = document.getElementById('confirm-admin-pin').value.trim();
+          if (!/^\d{4}$/.test(p1)) { showToast('Admin PIN must be 4 digits.', 'error'); return; }
+          if (p1 !== p2) { showToast('PINs do not match.', 'error'); return; }
+          state.adminPin = p1; await dbPut('settings', { key: 'adminPin', value: p1 }); e.target.reset();
+          showToast('Manager Admin PIN updated & saved!', 'success');
+        });
+
+        document.getElementById('form-email-setting').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          state.reportEmail = document.getElementById('setting-report-email').value.trim();
+          await dbPut('settings', { key: 'reportEmail', value: state.reportEmail });
+          showToast('Report email saved!', 'success');
+        });
+
+        document.getElementById('btn-export-json').addEventListener('click', exportBackupJSON);
+        document.getElementById('input-import-json').addEventListener('change', (e) => {
+          const file = e.target.files[0]; if (file) importBackupJSON(file); e.target.value = '';
+        });
+      }
+
+      async function init() {
+        // Start UI, live clock & buttons immediately so iPad never freezes
+        bindEvents();
+        updateLiveClock();
+        setInterval(updateLiveClock, 1000);
+
+        const now = new Date();
+        const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+        document.getElementById('payroll-from').value = toLocalDateStr(firstDay);
+        document.getElementById('payroll-to').value = toLocalDateStr(now);
+
+        await openDB();
+        const pill = document.getElementById('storage-mode-pill');
+        if (useFallback) {
+          pill.textContent = 'Storage: Local Fallback';
+          pill.className = 'px-2 py-0.5 rounded-md text-[10px] font-bold bg-seacat-yellow/20 text-seacat-yellow border border-seacat-yellow/40';
+        } else {
+          pill.textContent = 'Storage: IndexedDB';
+          pill.className = 'px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-600/20 text-emerald-300 border border-emerald-500/40';
+        }
+
+        state.employees = await dbGetAll('employees');
+        state.punches = await dbGetAll('punches');
+        state.holidays = await dbGetAll('holidays');
+        state.adminPin = await getSetting('adminPin', '1234');
+        state.reportEmail = await getSetting('reportEmail', '');
+        document.getElementById('setting-report-email').value = state.reportEmail;
+
+        if (state.holidays.length === 0) {
+          for (const h of DEFAULT_GRENADA_HOLIDAYS) await dbPut('holidays', h);
+          state.holidays = [...DEFAULT_GRENADA_HOLIDAYS];
+        }
+
+        updateLiveClock();
+        renderRecentPunches();
+        startCamera();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
